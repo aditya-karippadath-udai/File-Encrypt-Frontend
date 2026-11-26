@@ -58,9 +58,27 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
             onFilesSelected(filtered);
             return;
           }
+          if (encryptedOnly) {
+            useToastStore.getState().addToast({
+              type: 'warning',
+              title: 'No Encrypted Files Found',
+              message: 'Please drop encrypted files (.enc, .aegis, .vault) for decryption.',
+            });
+            return;
+          }
         }
+        useToastStore.getState().addToast({
+          type: 'warning',
+          title: 'Unsupported Drop Target',
+          message: 'Dropped items could not be resolved as readable local files.',
+        });
       } catch (err) {
         console.error('Failed to resolve dropped native paths:', err);
+        useToastStore.getState().addToast({
+          type: 'error',
+          title: 'Failed to Load Dropped Files',
+          message: err instanceof Error ? err.message : 'Unable to read dropped file paths.',
+        });
       }
     },
     [encryptedOnly, onFilesSelected]
@@ -173,10 +191,20 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
     processDroppedFiles(e.dataTransfer.files);
   };
 
-  const handleBrowseClick = async () => {
-    const selected = await fileService.selectFiles({ encryptedOnly, multiple: true });
-    if (selected.length > 0) {
-      onFilesSelected(selected);
+  const handleBrowseClick = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    try {
+      const selected = await fileService.selectFiles({ encryptedOnly, multiple: true });
+      if (selected.length > 0) {
+        onFilesSelected(selected);
+      }
+    } catch (err) {
+      console.error('Failed to select files:', err);
+      useToastStore.getState().addToast({
+        type: 'error',
+        title: 'File Selection Failed',
+        message: err instanceof Error ? err.message : 'Could not open native file picker.',
+      });
     }
   };
 

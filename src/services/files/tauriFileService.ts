@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import { BatchConflictPlan, FileItem, OutputConflictStrategy } from '../../types';
 import {
   BatchSummary,
@@ -9,21 +10,9 @@ import {
   TempFileResult,
 } from './fileService';
 
-// Safe dynamic accessor for window.__TAURI__.core.invoke
-function getTauriInvoke(): ((cmd: string, args?: Record<string, unknown>) => Promise<any>) | null {
-  if (typeof window !== 'undefined' && (window as any).__TAURI__?.core?.invoke) {
-    return (window as any).__TAURI__.core.invoke;
-  }
-  return null;
-}
-
 export class TauriFileService implements FileService {
   private invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-    const invokeFn = getTauriInvoke();
-    if (!invokeFn) {
-      return Promise.reject(new Error(`Tauri invoke is not available in browser mode for command: ${cmd}`));
-    }
-    return invokeFn(cmd, args);
+    return invoke<T>(cmd, args);
   }
 
   async selectFiles(options?: FileDialogOptions): Promise<FileItem[]> {

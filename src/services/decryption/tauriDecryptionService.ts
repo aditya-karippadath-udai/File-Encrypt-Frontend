@@ -142,7 +142,7 @@ export class TauriDecryptionService implements DecryptionService {
       output_path: operation.outputPath,
       output_dir: undefined,
       password: operation.password,
-      overwrite: true,
+      overwrite: operation.overwrite ?? true,
     };
 
     let result: NativeDecryptionResult;

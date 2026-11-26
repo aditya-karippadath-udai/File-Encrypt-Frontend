@@ -157,6 +157,7 @@ export interface EncryptionOperation {
   error?: string;
   outputPath?: string;
   outputName?: string;
+  overwrite?: boolean;
   checksum?: string;
   algorithm?: string;
   keyDerivation?: string;

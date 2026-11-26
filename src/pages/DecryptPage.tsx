@@ -22,7 +22,7 @@ export const DecryptPage: React.FC = () => {
   const [selectedFiles, setSelectedFiles] = useState<FileItem[]>([]);
   const [password, setPassword] = useState('');
   const [outputFolderChoice, setOutputFolderChoice] = useState<'same' | 'custom'>('same');
-  const [customPath, setCustomPath] = useState('~/Downloads');
+  const [customPath, setCustomPath] = useState('');
   const [conflictPlan, setConflictPlan] = useState<BatchConflictPlan | null>(null);
   const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
 
@@ -71,17 +71,42 @@ export const DecryptPage: React.FC = () => {
   };
 
   const handleChooseCustomDir = async () => {
-    const dir = await fileService.selectOutputDirectory();
-    if (dir) {
-      setCustomPath(dir);
+    try {
+      const dir = await fileService.selectOutputDirectory();
+      if (dir) {
+        setCustomPath(dir);
+      }
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Directory Selection Failed',
+        message: err instanceof Error ? err.message : 'Unable to open folder picker.',
+      });
     }
+  };
+
+  const getSelectedOutputDir = (): string | undefined => {
+    if (outputFolderChoice === 'custom' && customPath && !customPath.startsWith('~')) {
+      return customPath;
+    }
+    return undefined;
   };
 
   const isFormValid = selectedFiles.length > 0 && password.length > 0;
   const totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
 
-  const startDecryptionWithFiles = (filesToProcess: FileItem[]) => {
-    addFilesToQueue(filesToProcess, 'decrypt', password, true);
+  const startDecryptionWithFiles = (
+    filesToProcess: FileItem[],
+    enqueueOptions?: {
+      outputPathsByFileId?: Record<string, string>;
+      overwriteByFileId?: Record<string, boolean>;
+    }
+  ) => {
+    addFilesToQueue(filesToProcess, 'decrypt', password, true, {
+      outputDir: getSelectedOutputDir(),
+      outputPathsByFileId: enqueueOptions?.outputPathsByFileId,
+      overwriteByFileId: enqueueOptions?.overwriteByFileId,
+    });
 
     addToast({
       type: 'info',
@@ -120,9 +145,18 @@ export const DecryptPage: React.FC = () => {
       return;
     }
 
+    if (outputFolderChoice === 'custom' && (!customPath || customPath.startsWith('~'))) {
+      addToast({
+        type: 'warning',
+        title: 'Destination Folder Required',
+        message: 'Please select a valid custom destination folder before decrypting.',
+      });
+      return;
+    }
+
     // Plan outputs and detect conflicts
     try {
-      const outDir = outputFolderChoice === 'custom' ? customPath : undefined;
+      const outDir = getSelectedOutputDir();
       const plan = await fileService.planBatchOutputs(
         selectedFiles.map((f) => f.path || f.name),
         outDir,
@@ -147,10 +181,19 @@ export const DecryptPage: React.FC = () => {
     setIsConflictModalOpen(false);
 
     const finalFiles: FileItem[] = [];
+    const outputPathsByFileId: Record<string, string> = {};
+    const overwriteByFileId: Record<string, boolean> = {};
+
     selectedFiles.forEach((file, idx) => {
       const planItem = updatedPlan.items[idx];
       if (planItem && planItem.chosen_action === 'skip') {
         return;
+      }
+      if (planItem?.resolved_output_path) {
+        outputPathsByFileId[file.id] = planItem.resolved_output_path;
+      }
+      if (planItem) {
+        overwriteByFileId[file.id] = planItem.chosen_action === 'overwrite';
       }
       finalFiles.push(file);
     });
@@ -164,7 +207,10 @@ export const DecryptPage: React.FC = () => {
       return;
     }
 
-    startDecryptionWithFiles(finalFiles);
+    startDecryptionWithFiles(finalFiles, {
+      outputPathsByFileId,
+      overwriteByFileId,
+    });
   };
 
   return (
@@ -270,7 +316,7 @@ export const DecryptPage: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-[#1E293B] dark:text-[#CBD5E1]">Custom Destination Folder</div>
                 <div className="text-[11px] text-[#64748B] font-mono truncate mt-0.5" title={customPath}>
-                  {customPath}
+                  {customPath || 'No folder selected — click Change directory'}
                 </div>
                 {outputFolderChoice === 'custom' && (
                   <button

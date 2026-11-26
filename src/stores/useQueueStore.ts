@@ -7,6 +7,13 @@ import { useSettingsStore } from './useSettingsStore';
 import { useToastStore } from './useToastStore';
 import { generateId } from '../utils/formatters';
 
+export interface QueueEnqueueOptions {
+  outputDir?: string;
+  overwrite?: boolean;
+  outputPathsByFileId?: Record<string, string>;
+  overwriteByFileId?: Record<string, boolean>;
+}
+
 interface QueueState {
   operations: EncryptionOperation[];
   isProcessingGlobally: boolean;
@@ -17,7 +24,8 @@ interface QueueState {
     files: FileItem[],
     type: OperationType,
     password?: string,
-    autoStart?: boolean
+    autoStart?: boolean,
+    options?: QueueEnqueueOptions
   ) => string[];
   removeOperation: (id: string) => void;
   clearCompleted: () => void;
@@ -50,21 +58,37 @@ export const useQueueStore = create<QueueState>((set, get) => ({
   isProcessingGlobally: false,
   abortControllers: {},
 
-  addFilesToQueue: (files, type, password, autoStart = true) => {
+  addFilesToQueue: (files, type, password, autoStart = true, options) => {
     const settings = useSettingsStore.getState().settings;
+    const joinOutputPath = (dir: string, fileName: string) => {
+      const trimmedDir = dir.replace(/[/\\]+$/, '');
+      const sep = trimmedDir.includes('\\') && !trimmedDir.includes('/') ? '\\' : '/';
+      return `${trimmedDir}${sep}${fileName}`;
+    };
+
     const newOperations: EncryptionOperation[] = files.map((file) => {
       const isEnc = type === 'encrypt';
-      const outputName = isEnc
+      let outputName = isEnc
         ? (file.name.endsWith('.enc') ? file.name : `${file.name}.enc`)
         : (file.name.endsWith('.enc') ? file.name.slice(0, -4) : `decrypted_${file.name}`);
 
       let computedOutputPath: string | undefined = undefined;
-      if (
+      const explicitOutputPath = options?.outputPathsByFileId?.[file.id];
+
+      if (explicitOutputPath) {
+        computedOutputPath = explicitOutputPath;
+        const lastSlash = Math.max(explicitOutputPath.lastIndexOf('/'), explicitOutputPath.lastIndexOf('\\'));
+        if (lastSlash !== -1) {
+          outputName = explicitOutputPath.substring(lastSlash + 1);
+        }
+      } else if (options?.outputDir && !options.outputDir.startsWith('~')) {
+        computedOutputPath = joinOutputPath(options.outputDir, outputName);
+      } else if (
         settings.outputBehavior === 'custom-folder' &&
         settings.customOutputPath &&
         !settings.customOutputPath.startsWith('~')
       ) {
-        computedOutputPath = `${settings.customOutputPath}/${outputName}`;
+        computedOutputPath = joinOutputPath(settings.customOutputPath, outputName);
       } else if (file.path && (file.path.includes('/') || file.path.includes('\\'))) {
         const lastSlash = Math.max(file.path.lastIndexOf('/'), file.path.lastIndexOf('\\'));
         if (lastSlash !== -1) {
@@ -72,6 +96,9 @@ export const useQueueStore = create<QueueState>((set, get) => ({
           computedOutputPath = `${dir}/${outputName}`;
         }
       }
+
+      const overwrite =
+        options?.overwriteByFileId?.[file.id] ?? options?.overwrite ?? true;
 
       return {
         id: generateId('op'),
@@ -87,6 +114,7 @@ export const useQueueStore = create<QueueState>((set, get) => ({
         keyDerivation: settings.keyDerivation,
         outputPath: computedOutputPath,
         outputName,
+        overwrite,
       };
     });
 

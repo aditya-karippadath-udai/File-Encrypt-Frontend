@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -31,6 +31,11 @@ export const ConflictResolutionModal: React.FC<ConflictResolutionModalProps> = (
   const [globalStrategy, setGlobalStrategy] = useState<OutputConflictStrategy>(
     conflictPlan.global_strategy || 'ask'
   );
+
+  useEffect(() => {
+    setItems(conflictPlan.items);
+    setGlobalStrategy(conflictPlan.global_strategy || 'ask');
+  }, [conflictPlan, isOpen]);
 
   if (!isOpen) return null;
 

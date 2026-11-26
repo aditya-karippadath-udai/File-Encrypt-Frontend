@@ -131,7 +131,7 @@ export class TauriEncryptionService implements EncryptionService {
       output_path: operation.outputPath,
       output_dir: undefined,
       password: operation.password,
-      overwrite: true,
+      overwrite: operation.overwrite ?? true,
     };
 
     let result: NativeEncryptionResult;
@@ -212,7 +212,7 @@ export class TauriEncryptionService implements EncryptionService {
       output_path: operation.outputPath,
       output_dir: undefined,
       password: operation.password,
-      overwrite: true,
+      overwrite: operation.overwrite ?? true,
     };
 
     let result: {

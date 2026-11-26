@@ -78,10 +78,27 @@ export const QuickQueueDropzone: React.FC<QuickQueueDropzoneProps> = ({
             } else {
               onFilesSelected(filtered);
             }
+          } else if (encryptedOnly) {
+            useToastStore.getState().addToast({
+              type: 'warning',
+              title: 'No Encrypted Files Found',
+              message: 'Please drop encrypted files (.enc, .aegis, .vault) for decryption.',
+            });
           }
+        } else {
+          useToastStore.getState().addToast({
+            type: 'warning',
+            title: 'Unsupported Drop Target',
+            message: 'Dropped items could not be resolved as readable local files.',
+          });
         }
       } catch (err) {
         console.error('Failed to resolve dropped native paths in QuickQueueDropzone:', err);
+        useToastStore.getState().addToast({
+          type: 'error',
+          title: 'Failed to Load Dropped Files',
+          message: err instanceof Error ? err.message : 'Unable to read dropped file paths.',
+        });
       }
     },
     [activePassword, encryptedOnly, isPasswordValid, onFilesSelected, onQuickEnqueueDirect]
@@ -197,15 +214,24 @@ export const QuickQueueDropzone: React.FC<QuickQueueDropzoneProps> = ({
     processDroppedFiles(e.dataTransfer.files);
   };
 
-  const handleBrowseClick = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const selected = await fileService.selectFiles({ encryptedOnly, multiple: true });
-    if (selected.length > 0) {
-      if (activePassword && isPasswordValid && onQuickEnqueueDirect) {
-        onQuickEnqueueDirect(selected);
-      } else {
-        onFilesSelected(selected);
+  const handleBrowseClick = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    try {
+      const selected = await fileService.selectFiles({ encryptedOnly, multiple: true });
+      if (selected.length > 0) {
+        if (activePassword && isPasswordValid && onQuickEnqueueDirect) {
+          onQuickEnqueueDirect(selected);
+        } else {
+          onFilesSelected(selected);
+        }
       }
+    } catch (err) {
+      console.error('Failed to select files in QuickQueueDropzone:', err);
+      useToastStore.getState().addToast({
+        type: 'error',
+        title: 'File Selection Failed',
+        message: err instanceof Error ? err.message : 'Could not open native file picker.',
+      });
     }
   };
 
@@ -227,7 +253,13 @@ export const QuickQueueDropzone: React.FC<QuickQueueDropzoneProps> = ({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
+        onClick={() => {
+          if (isTauri()) {
+            void handleBrowseClick();
+          } else {
+            fileInputRef.current?.click();
+          }
+        }}
         className={cn(
           'relative border-2 border-dashed rounded-2xl flex flex-col items-center justify-center text-center transition-all duration-200 select-none cursor-pointer backdrop-blur-md shadow-xs',
           compact ? 'p-5' : 'p-8',

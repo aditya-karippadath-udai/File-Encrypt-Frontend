@@ -1,11 +1,5 @@
+import { invoke } from '@tauri-apps/api/core';
 import { OperationSummary } from '../../types';
-
-function getTauriInvoke(): ((cmd: string, args?: Record<string, unknown>) => Promise<any>) | null {
-  if (typeof window !== 'undefined' && (window as any).__TAURI__?.core?.invoke) {
-    return (window as any).__TAURI__.core.invoke;
-  }
-  return null;
-}
 
 export interface SessionOperationService {
   getSessionOperations(): Promise<OperationSummary[]>;
@@ -16,11 +10,7 @@ export interface SessionOperationService {
 
 export class TauriSessionOperationService implements SessionOperationService {
   private invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-    const invokeFn = getTauriInvoke();
-    if (!invokeFn) {
-      return Promise.reject(new Error(`Tauri invoke is not available: ${cmd}`));
-    }
-    return invokeFn(cmd, args);
+    return invoke<T>(cmd, args);
   }
 
   async getSessionOperations(): Promise<OperationSummary[]> {
