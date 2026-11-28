@@ -256,7 +256,6 @@ pub fn encrypt_file_stream(
 mod tests {
     use super::*;
     use crate::crypto::format::DEFAULT_CHUNK_SIZE;
-    use std::io::Cursor;
     use tempfile::NamedTempFile;
 
     #[test]

@@ -772,7 +772,7 @@ mod tests {
         let job2 = EncryptionJob::new("op-test".to_string(), path2.clone(), 21);
         let job3 = EncryptionJob::new("op-test".to_string(), path3.clone(), 21);
 
-        let mut op = EncryptionOperation::new(vec![job1, job2, job3]);
+        let op = EncryptionOperation::new(vec![job1, job2, job3]);
         let op_id = op.operation_id.clone();
 
         let emitter = Arc::new(NoopEventEmitter);

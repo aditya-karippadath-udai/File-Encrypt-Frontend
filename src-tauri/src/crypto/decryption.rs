@@ -390,7 +390,6 @@ mod tests {
     use crate::crypto::encryption::{encrypt_chunk, encrypt_file_stream};
     use crate::crypto::format::CURRENT_FORMAT_VERSION;
     use crate::crypto::key_derivation::{derive_key_argon2id, Argon2ParamsConfig};
-    use crate::crypto::nonce::BaseNonce;
     use crate::crypto::random::Salt;
     use tempfile::NamedTempFile;
 
