@@ -129,7 +129,11 @@ impl OutputPathService {
         }
 
         if clean.len() > 255 {
-            clean[..255].to_string()
+            let mut truncated = clean;
+            while truncated.len() > 255 {
+                truncated.pop();
+            }
+            truncated
         } else {
             clean
         }
@@ -196,7 +200,7 @@ impl OutputPathService {
             let ext = path.extension().and_then(|e| e.to_str());
 
             if let Some(ext) = ext {
-                format!("{} ({}) .{}{}", file_stem.trim(), sequence, ext, suffix).replace(" .", ".")
+                format!("{} ({}).{}{}", file_stem.trim(), sequence, ext, suffix)
             } else {
                 format!("{} ({}){}", file_stem.trim(), sequence, suffix)
             }
@@ -463,39 +467,110 @@ mod tests {
             OutputPathService::generate_numeric_rename("archive.tar.gz", 2),
             "archive.tar (2).gz"
         );
+        assert_eq!(
+            OutputPathService::generate_numeric_rename("archive.tar.gz.enc", 1),
+            "archive.tar (1).gz.enc"
+        );
+        assert_eq!(
+            OutputPathService::generate_numeric_rename("document.enc", 1),
+            "document (1).enc"
+        );
+        assert_eq!(
+            OutputPathService::generate_numeric_rename("document.enc", 2),
+            "document (2).enc"
+        );
+        assert_eq!(
+            OutputPathService::generate_numeric_rename("README", 1),
+            "README (1)"
+        );
+        assert_eq!(
+            OutputPathService::generate_numeric_rename("README.enc", 1),
+            "README (1).enc"
+        );
+        assert_eq!(
+            OutputPathService::generate_numeric_rename("résumé_日本語.pdf.enc", 1),
+            "résumé_日本語 (1).pdf.enc"
+        );
+    }
+
+    #[test]
+    fn test_sanitize_long_unicode_filename_does_not_panic() {
+        let long_unicode = "🔐".repeat(80);
+        let sanitized = OutputPathService::sanitize_filename(&long_unicode);
+        assert!(sanitized.len() <= 255);
+        assert!(!sanitized.is_empty());
     }
 
     #[test]
     fn test_batch_conflict_detection_and_rename_strategy() {
         let dir = tempdir().unwrap();
-        let dir_path = dir.path();
+        let out_dir = dir.path().join("output");
+        let src_a = dir.path().join("src_a");
+        let src_b = dir.path().join("src_b");
+        std::fs::create_dir_all(&out_dir).unwrap();
+        std::fs::create_dir_all(&src_a).unwrap();
+        std::fs::create_dir_all(&src_b).unwrap();
 
-        // Create an existing file
-        let existing = dir_path.join("data.txt.enc");
-        File::create(&existing).unwrap();
+        let input_a = src_a.join("data.txt");
+        let input_b = src_b.join("data.txt");
+        let input_unique = src_a.join("notes");
+        let input_unicode = src_a.join("résumé_日本語.pdf");
+        File::create(&input_a).unwrap();
+        File::create(&input_b).unwrap();
+        File::create(&input_unique).unwrap();
+        File::create(&input_unicode).unwrap();
 
         let service = OutputPathService::new();
-        let inputs = vec!["/tmp/data.txt".to_string(), "/other/data.txt".to_string()];
+        let out_dir_str = out_dir.to_string_lossy().to_string();
 
-        // Test with Ask strategy
+        // 1. No existing conflict
+        let no_conflict_inputs = vec![
+            input_unique.to_string_lossy().to_string(),
+            input_unicode.to_string_lossy().to_string(),
+        ];
+        let plan_clean = service
+            .plan_batch_outputs(
+                &no_conflict_inputs,
+                Some(&out_dir_str),
+                "encrypt",
+                ConflictStrategy::Rename,
+                None,
+            )
+            .unwrap();
+        assert!(!plan_clean.has_conflicts);
+        assert_eq!(plan_clean.items[0].planned_output_filename, "notes.enc");
+        assert!(!plan_clean.items[0].auto_renamed);
+        assert_eq!(
+            plan_clean.items[1].planned_output_filename,
+            "résumé_日本語.pdf.enc"
+        );
+        assert!(!plan_clean.items[1].auto_renamed);
+
+        // 2. Single existing conflict -> generates "data (1).txt.enc" and "data (2).txt.enc"
+        let existing_base = out_dir.join("data.txt.enc");
+        File::create(&existing_base).unwrap();
+
+        let batch_inputs = vec![
+            input_a.to_string_lossy().to_string(),
+            input_b.to_string_lossy().to_string(),
+        ];
+
         let plan_ask = service
             .plan_batch_outputs(
-                &inputs,
-                Some(&dir_path.to_string_lossy()),
+                &batch_inputs,
+                Some(&out_dir_str),
                 "encrypt",
                 ConflictStrategy::Ask,
                 None,
             )
             .unwrap();
-
         assert!(plan_ask.has_conflicts);
         assert!(plan_ask.conflict_count >= 1);
 
-        // Test with Rename strategy
         let plan_rename = service
             .plan_batch_outputs(
-                &inputs,
-                Some(&dir_path.to_string_lossy()),
+                &batch_inputs,
+                Some(&out_dir_str),
                 "encrypt",
                 ConflictStrategy::Rename,
                 None,
@@ -503,17 +578,45 @@ mod tests {
             .unwrap();
 
         assert_eq!(plan_rename.items.len(), 2);
-        assert_ne!(
-            plan_rename.items[0].planned_output_path,
-            plan_rename.items[1].planned_output_path
+        assert_eq!(
+            plan_rename.items[0].planned_output_filename,
+            "data (1).txt.enc"
         );
-        assert!(
-            plan_rename.items[0]
-                .planned_output_path
-                .contains(" (1).enc")
-                || plan_rename.items[0]
-                    .planned_output_path
-                    .contains(" (2).enc")
+        assert_eq!(
+            plan_rename.items[1].planned_output_filename,
+            "data (2).txt.enc"
         );
+        assert!(plan_rename.items[0].auto_renamed);
+        assert!(plan_rename.items[1].auto_renamed);
+        assert!(!Path::new(&plan_rename.items[0].planned_output_path).exists());
+        assert!(!Path::new(&plan_rename.items[1].planned_output_path).exists());
+
+        // 3. Multiple existing conflicts -> increments past existing "(1)" to "(2)" and "(3)"
+        File::create(out_dir.join("data (1).txt.enc")).unwrap();
+        let plan_multi = service
+            .plan_batch_outputs(
+                &batch_inputs,
+                Some(&out_dir_str),
+                "encrypt",
+                ConflictStrategy::Rename,
+                None,
+            )
+            .unwrap();
+
+        assert_eq!(
+            plan_multi.items[0].planned_output_filename,
+            "data (2).txt.enc"
+        );
+        assert_eq!(
+            plan_multi.items[1].planned_output_filename,
+            "data (3).txt.enc"
+        );
+
+        let unique_paths: HashSet<&str> = plan_multi
+            .items
+            .iter()
+            .map(|item| item.planned_output_path.as_str())
+            .collect();
+        assert_eq!(unique_paths.len(), plan_multi.items.len());
     }
 }
