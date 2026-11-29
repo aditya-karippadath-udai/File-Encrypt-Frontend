@@ -70,8 +70,8 @@ fn test_encryption_and_decryption_stream() {
 
     // Parse header and derive decryption key from stored salt & Argon2id params
     let mut enc_file = File::open(&encrypted_path).expect("failed to open encrypted file");
-    let header = EncryptedFileHeader::read_from(&mut enc_file)
-        .expect("failed to read encrypted header");
+    let header =
+        EncryptedFileHeader::read_from(&mut enc_file).expect("failed to read encrypted header");
     let decryption_key = derive_key_argon2id(
         password,
         header.salt.as_bytes(),
@@ -162,7 +162,10 @@ fn test_wrong_password_rejected_without_valid_plaintext() {
 
     if bad_decrypted_path.exists() {
         let written = fs::read(&bad_decrypted_path).expect("failed to inspect bad output");
-        assert!(written.is_empty(), "failed decryption must not write plaintext bytes");
+        assert!(
+            written.is_empty(),
+            "failed decryption must not write plaintext bytes"
+        );
     }
 
     // Service-level decryption with wrong password must fail and leave no output file
@@ -220,8 +223,8 @@ fn test_tampered_encrypted_file_rejected() {
 
     let mut enc_file = File::open(&encrypted_path).expect("failed to open tampered file");
     let header = EncryptedFileHeader::read_from(&mut enc_file).expect("failed to read header");
-    let metadata = recover_authenticated_metadata(&header, &key)
-        .expect("header metadata was untouched");
+    let metadata =
+        recover_authenticated_metadata(&header, &key).expect("header metadata was untouched");
 
     let stream_err = decrypt_file_stream(
         &encrypted_path,
