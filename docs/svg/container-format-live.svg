@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img" aria-label="AEGIS v1 Binary Container Format Live Diagram">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="100%" stop-color="#0A101E"/>
+    </linearGradient>
+    <linearGradient id="scanBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid3" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1E293B" stroke-width="0.6" stroke-opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="540" rx="18" fill="url(#bg3)"/>
+  <rect width="1200" height="540" rx="18" fill="url(#grid3)"/>
+  <rect x="1" y="1" width="1198" height="538" rx="17" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <g transform="translate(36, 38)">
+    <text x="0" y="0" fill="#C084FC" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.4">
+      BINARY SPECIFICATION • src-tauri/src/crypto/format.rs
+    </text>
+    <text x="0" y="28" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="800">
+      AEGIS v1 Encrypted Container Format (.enc)
+    </text>
+  </g>
+
+  <!-- Container Frame -->
+  <g transform="translate(36, 94)">
+    <rect width="1128" height="320" rx="14" fill="#070C17" stroke="#1E293B" stroke-width="1.5"/>
+
+    <!-- Animated Verification Scanner Sweep -->
+    <rect x="0" y="0" width="90" height="320" rx="12" fill="url(#scanBeam)">
+      <animate attributeName="x" values="-90;1128;-90" dur="5.5s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Section 1: Fixed Header Preamble -->
+    <text x="20" y="30" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">
+      HEADER PREAMBLE (Used verbatim as AAD for Metadata Chunk k = 0)
+    </text>
+
+    <!-- Row 1 Blocks -->
+    <g transform="translate(20, 44)">
+      <!-- Magic -->
+      <rect x="0" y="0" width="145" height="62" rx="8" fill="#0F1D3A" stroke="#3B82F6" stroke-width="1.3"/>
+      <text x="12" y="24" fill="#93C5FD" font-family="ui-monospace, monospace" font-size="11" font-weight="700">MAGIC (5B)</text>
+      <text x="12" y="46" fill="#F8FAFC" font-family="ui-monospace, monospace" font-size="13" font-weight="700">"AEGIS"</text>
+
+      <!-- IDs -->
+      <rect x="155" y="0" width="250" height="62" rx="8" fill="#0F1D3A" stroke="#3B82F6" stroke-width="1.3"/>
+      <text x="167" y="24" fill="#93C5FD" font-family="ui-monospace, monospace" font-size="11" font-weight="700">SUITE IDs (4B)</text>
+      <text x="167" y="46" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11.5">Ver:01 | Alg:01 | KDF:01 | Nonce:01</text>
+
+      <!-- Argon2 Params -->
+      <rect x="415" y="0" width="245" height="62" rx="8" fill="#1B1336" stroke="#8B5CF6" stroke-width="1.3"/>
+      <text x="427" y="24" fill="#DDD6FE" font-family="ui-monospace, monospace" font-size="11" font-weight="700">ARGON2 PARAMS (12B BE)</text>
+      <text x="427" y="46" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11.5">m_cost | t_cost | p_cost (3×u32)</text>
+
+      <!-- Salt -->
+      <rect x="670" y="0" width="165" height="62" rx="8" fill="#0F2033" stroke="#38BDF8" stroke-width="1.3"/>
+      <text x="682" y="24" fill="#BAE6FD" font-family="ui-monospace, monospace" font-size="11" font-weight="700">SALT (1B + 16B)</text>
+      <text x="682" y="46" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11.5">len(16) + 128-bit Salt</text>
+
+      <!-- BaseNonce + ChunkSize -->
+      <rect x="845" y="0" width="243" height="62" rx="8" fill="#0F2033" stroke="#38BDF8" stroke-width="1.3"/>
+      <text x="857" y="24" fill="#BAE6FD" font-family="ui-monospace, monospace" font-size="11" font-weight="700">BASE NONCE + CHUNK SIZE</text>
+      <text x="857" y="46" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11.5">24B BaseNonce + 4B chunk_size</text>
+    </g>
+
+    <!-- Section 2: Authenticated Metadata -->
+    <text x="20" y="138" fill="#C084FC" font-family="ui-monospace, monospace" font-size="11" font-weight="700">
+      AUTHENTICATED FILE METADATA (Chunk Index k = 0 • Hidden &amp; Encrypted Filename / Size / Timestamp)
+    </text>
+
+    <g transform="translate(20, 152)">
+      <rect x="0" y="0" width="170" height="54" rx="8" fill="#17142B" stroke="#8B5CF6" stroke-width="1.3"/>
+      <text x="12" y="22" fill="#DDD6FE" font-family="ui-monospace, monospace" font-size="11" font-weight="700">meta_len (4B BE)</text>
+      <text x="12" y="41" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">Max 64 KiB cap</text>
+
+      <rect x="180" y="0" width="680" height="54" rx="8" fill="#17142B" stroke="#A855F7" stroke-width="1.3"/>
+      <text x="194" y="22" fill="#F3E8FF" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">
+        Encrypted OriginalFileMetadata JSON (Ciphertext)
+      </text>
+      <text x="194" y="41" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="11">
+        { "file_name": "...", "file_size": u64, "extension": "...", "created_at": RFC3339 }
+      </text>
+
+      <rect x="870" y="0" width="218" height="54" rx="8" fill="#08241C" stroke="#10B981" stroke-width="1.4">
+        <animate attributeName="stroke-opacity" values="0.4;1;0.4" dur="2.4s" repeatCount="indefinite"/>
+      </rect>
+      <text x="884" y="22" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">POLY1305 TAG (16B)</text>
+      <text x="884" y="41" fill="#A7F3D0" font-family="ui-monospace, monospace" font-size="11">AAD = Header Preamble</text>
+    </g>
+
+    <!-- Section 3: Streaming Data Chunks -->
+    <text x="20" y="236" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">
+      STREAMING AUTHENTICATED DATA CHUNKS (k = 1, 2, ..., N)
+    </text>
+
+    <g transform="translate(20, 248)">
+      <!-- Chunk 1 -->
+      <rect x="0" y="0" width="352" height="56" rx="8" fill="#0B192C" stroke="#38BDF8" stroke-width="1.3"/>
+      <text x="12" y="21" fill="#BAE6FD" font-family="ui-monospace, monospace" font-size="11" font-weight="700">CHUNK #1 (k = 1)</text>
+      <text x="12" y="41" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="10.5">[len 4B] [is_last=0] [CT + 16B MAC]</text>
+
+      <!-- Chunk 2 -->
+      <rect x="366" y="0" width="352" height="56" rx="8" fill="#0B192C" stroke="#38BDF8" stroke-width="1.3"/>
+      <text x="378" y="21" fill="#BAE6FD" font-family="ui-monospace, monospace" font-size="11" font-weight="700">CHUNK #2 (k = 2)</text>
+      <text x="378" y="41" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="10.5">[len 4B] [is_last=0] [CT + 16B MAC]</text>
+
+      <!-- Final Chunk N -->
+      <rect x="732" y="0" width="356" height="56" rx="8" fill="#07221B" stroke="#10B981" stroke-width="1.6">
+        <animate attributeName="stroke-opacity" values="0.5;1;0.5" dur="2s" repeatCount="indefinite"/>
+      </rect>
+      <text x="744" y="21" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">FINAL CHUNK #N (TERMINAL)</text>
+      <text x="744" y="41" fill="#A7F3D0" font-family="ui-monospace, monospace" font-size="10.5">[len 4B] [is_last=1] [CT + 16B MAC]</text>
+    </g>
+  </g>
+
+  <!-- Bottom Legend / Security Properties -->
+  <g transform="translate(36, 434)">
+    <rect width="364" height="76" rx="10" fill="#0B1324" stroke="#1E293B"/>
+    <text x="14" y="26" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">ANTI-REORDERING</text>
+    <text x="14" y="46" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Chunk index k (u64 BE) is bound in both</text>
+    <text x="14" y="63" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">the 24B XNonce suffix and Poly1305 AAD.</text>
+
+    <rect x="382" width="364" height="76" rx="10" fill="#0B1324" stroke="#1E293B"/>
+    <text x="396" y="26" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">ANTI-TRUNCATION</text>
+    <text x="396" y="46" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Final chunk authenticates is_last = 1;</text>
+    <text x="396" y="63" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">truncated or padded streams fail decryption.</text>
+
+    <rect x="764" width="364" height="76" rx="10" fill="#0B1324" stroke="#1E293B"/>
+    <text x="778" y="26" fill="#C084FC" font-family="ui-monospace, monospace" font-size="11" font-weight="700">METADATA PRIVACY</text>
+    <text x="778" y="46" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Original filename, extension, and size are</text>
+    <text x="778" y="63" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">AEAD-encrypted inside the header (k = 0).</text>
+  </g>
+</svg>

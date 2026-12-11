@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="Aegis Multi-Threaded Batch Queue and Crash Recovery Live Flow">
+  <defs>
+    <linearGradient id="bg5" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="100%" stop-color="#0A101E"/>
+    </linearGradient>
+    <pattern id="grid5" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1E293B" fill-opacity="0.55"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="420" rx="18" fill="url(#bg5)"/>
+  <rect width="1200" height="420" rx="18" fill="url(#grid5)"/>
+  <rect x="1" y="1" width="1198" height="418" rx="17" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+
+  <g transform="translate(36, 38)">
+    <text x="0" y="0" fill="#FBBF24" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.4">
+      OPERATIONS &amp; FAULT TOLERANCE • QUEUE + CONFLICT + RECOVERY
+    </text>
+    <text x="0" y="28" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="800">
+      Batch Worker Pool, Conflict Resolution &amp; Atomic Recovery
+    </text>
+  </g>
+
+  <!-- Panel 1: Dropzone / Conflict Planner -->
+  <g transform="translate(36, 90)">
+    <rect width="340" height="290" rx="14" fill="#0B1324" stroke="#3B82F6" stroke-width="1.4"/>
+    <text x="18" y="28" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">1. INPUT &amp; CONFLICT PLANNER</text>
+    <text x="18" y="52" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="15" font-weight="700">Quick Queue + OutputPathService</text>
+
+    <rect x="18" y="72" width="304" height="58" rx="8" fill="#070C17" stroke="#1E293B"/>
+    <text x="30" y="95" fill="#93C5FD" font-family="ui-monospace, monospace" font-size="11">*.enc / *.aegis / *.vault → DECRYPT</text>
+    <text x="30" y="115" fill="#34D399" font-family="ui-monospace, monospace" font-size="11">All other files           → ENCRYPT</text>
+
+    <text x="18" y="156" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">CONFLICT STRATEGIES (plan_batch_outputs)</text>
+    <rect x="18" y="168" width="304" height="32" rx="7" fill="#0F172A" stroke="#1E293B"/>
+    <text x="30" y="188" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• Rename: report (1).enc, report (2).enc</text>
+    <rect x="18" y="206" width="304" height="32" rx="7" fill="#0F172A" stroke="#1E293B"/>
+    <text x="30" y="226" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• Ask / Overwrite / Skip target cleanly</text>
+    <rect x="18" y="244" width="304" height="32" rx="7" fill="#0F172A" stroke="#1E293B"/>
+    <text x="30" y="264" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• Path traversal &amp; filename sanitization</text>
+  </g>
+
+  <!-- Connector 1->2 -->
+  <path d="M 376 235 H 426" fill="none" stroke="#3B82F6" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle r="4.5" fill="#60A5FA">
+    <animateMotion dur="1.6s" repeatCount="indefinite" path="M 376 235 H 426"/>
+  </circle>
+
+  <!-- Panel 2: Multi-Worker Progress Bars -->
+  <g transform="translate(428, 90)">
+    <rect width="344" height="290" rx="14" fill="#0B1324" stroke="#8B5CF6" stroke-width="1.4"/>
+    <text x="18" y="28" fill="#C084FC" font-family="ui-monospace, monospace" font-size="11" font-weight="700">2. PARALLEL OPERATION MANAGER</text>
+    <text x="18" y="52" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="15" font-weight="700">1–8 Concurrent Worker Threads</text>
+
+    <!-- Worker 1 -->
+    <g transform="translate(18, 74)">
+      <text x="0" y="12" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11">Worker #1 • archive.tar → .aegis_tmp_a1</text>
+      <rect x="0" y="20" width="308" height="12" rx="6" fill="#070C17" stroke="#1E293B"/>
+      <rect x="0" y="20" width="220" height="12" rx="6" fill="#3B82F6">
+        <animate attributeName="width" values="30;308;30" dur="3.4s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <!-- Worker 2 -->
+    <g transform="translate(18, 126)">
+      <text x="0" y="12" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11">Worker #2 • keys.db.enc → .aegis_tmp_b9</text>
+      <rect x="0" y="20" width="308" height="12" rx="6" fill="#070C17" stroke="#1E293B"/>
+      <rect x="0" y="20" width="160" height="12" rx="6" fill="#10B981">
+        <animate attributeName="width" values="60;308;60" dur="2.8s" begin="0.6s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <!-- Worker 3 -->
+    <g transform="translate(18, 178)">
+      <text x="0" y="12" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">Worker #3 • contracts.pdf (Queued)</text>
+      <rect x="0" y="20" width="308" height="12" rx="6" fill="#070C17" stroke="#1E293B"/>
+      <rect x="0" y="20" width="48" height="12" rx="6" fill="#A855F7">
+        <animate attributeName="width" values="18;110;18" dur="2.2s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <!-- Controls Box -->
+    <rect x="18" y="230" width="308" height="44" rx="8" fill="#070C17" stroke="#1E293B"/>
+    <text x="30" y="256" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">
+      Supports Pause / Resume &amp; Instant Per-Job Cancel
+    </text>
+  </g>
+
+  <!-- Connector 2->3 -->
+  <path d="M 772 235 H 822" fill="none" stroke="#10B981" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle r="4.5" fill="#34D399">
+    <animateMotion dur="1.6s" begin="0.8s" repeatCount="indefinite" path="M 772 235 H 822"/>
+  </circle>
+
+  <!-- Panel 3: Atomic Commit & Stale Recovery -->
+  <g transform="translate(824, 90)">
+    <rect width="340" height="290" rx="14" fill="#071B17" stroke="#10B981" stroke-width="1.4"/>
+    <text x="18" y="28" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">3. ATOMIC COMMIT &amp; RECOVERY</text>
+    <text x="18" y="52" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="15" font-weight="700">Zero Partial-Output Corruption</text>
+
+    <rect x="18" y="72" width="304" height="68" rx="8" fill="#05130F" stroke="#065F46"/>
+    <text x="30" y="95" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">NORMAL COMPLETION</text>
+    <text x="30" y="114" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">1. Flush stream &amp; final Poly1305 tag</text>
+    <text x="30" y="131" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">2. Atomically rename .aegis_tmp_* → target</text>
+
+    <rect x="18" y="152" width="304" height="68" rx="8" fill="#1F1209" stroke="#92400E"/>
+    <text x="30" y="175" fill="#FBBF24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">CANCEL / AUTH FAILURE</text>
+    <text x="30" y="194" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">Partial temp file immediately deleted;</text>
+    <text x="30" y="211" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">original source &amp; destination untouched.</text>
+
+    <rect x="18" y="232" width="304" height="44" rx="8" fill="#05130F" stroke="#1E293B"/>
+    <text x="30" y="250" fill="#93C5FD" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">CRASH RECOVERY (detect_stale_temp_files)</text>
+    <text x="30" y="267" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">Surfaces orphaned temp files in RecoveryBanner</text>
+  </g>
+</svg>

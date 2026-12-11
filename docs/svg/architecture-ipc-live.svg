@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-label="Aegis Hybrid Tauri 2 Architecture and IPC Bridge Live Diagram">
+  <defs>
+    <linearGradient id="bg4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="100%" stop-color="#0B1120"/>
+    </linearGradient>
+    <pattern id="grid4" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1E293B" stroke-width="0.6" stroke-opacity="0.4"/>
+    </pattern>
+    <filter id="glow4" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="560" rx="18" fill="url(#bg4)"/>
+  <rect width="1200" height="560" rx="18" fill="url(#grid4)"/>
+  <rect x="1" y="1" width="1198" height="558" rx="17" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <g transform="translate(36, 38)">
+    <text x="0" y="0" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.4">
+      SYSTEM ARCHITECTURE • REACT 19 + TAURI 2 + RUST ENGINE
+    </text>
+    <text x="0" y="28" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="800">
+      Frontend, IPC Bridge &amp; Dual Runtime Execution
+    </text>
+  </g>
+
+  <!-- Layer 1: React 19 Frontend -->
+  <g transform="translate(36, 86)">
+    <rect width="1128" height="142" rx="14" fill="#0B1324" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="20" y="28" fill="#93C5FD" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">
+      REACT 19 + TYPESCRIPT 5.8 + VITE 6 FRONTEND (Strict CSP: default-src 'self')
+    </text>
+
+    <!-- Subcards -->
+    <rect x="20" y="42" width="260" height="84" rx="10" fill="#070C17" stroke="#1E293B"/>
+    <text x="34" y="64" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="11" font-weight="700">STARTUP &amp; RESILIENCE</text>
+    <text x="34" y="84" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• StartupGate (health handshake)</text>
+    <text x="34" y="103" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• ErrorBoundary + startupDiagnostics</text>
+
+    <rect x="296" y="42" width="260" height="84" rx="10" fill="#070C17" stroke="#1E293B"/>
+    <text x="310" y="64" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">ZUSTAND STORES</text>
+    <text x="310" y="84" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• useQueueStore &amp; useFileStore</text>
+    <text x="310" y="103" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• useEngineStore &amp; useRecoveryStore</text>
+
+    <rect x="572" y="42" width="260" height="84" rx="10" fill="#070C17" stroke="#1E293B"/>
+    <text x="586" y="64" fill="#C084FC" font-family="ui-monospace, monospace" font-size="11" font-weight="700">MODULAR VIEWS</text>
+    <text x="586" y="84" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Dashboard / Encrypt / Decrypt</text>
+    <text x="586" y="103" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Queue / History / Session / Settings</text>
+
+    <rect x="848" y="42" width="260" height="84" rx="10" fill="#070C17" stroke="#1E293B"/>
+    <text x="862" y="64" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">PLATFORM ABSTRACTION</text>
+    <text x="862" y="84" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• isTauri() runtime router</text>
+    <text x="862" y="103" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• QuickQueue drop + ConflictDialog</text>
+  </g>
+
+  <!-- Animated IPC Wires -->
+  <g>
+    <!-- Left Wire (Tauri IPC) -->
+    <line x1="360" y1="228" x2="360" y2="306" stroke="#3B82F6" stroke-width="2" stroke-dasharray="5 5"/>
+    <line x1="420" y1="228" x2="420" y2="306" stroke="#10B981" stroke-width="2" stroke-dasharray="5 5"/>
+    <circle r="4.5" fill="#60A5FA" filter="url(#glow4)">
+      <animateMotion dur="1.8s" repeatCount="indefinite" path="M 360 228 V 306"/>
+    </circle>
+    <circle r="4.5" fill="#34D399" filter="url(#glow4)">
+      <animateMotion dur="1.8s" begin="0.9s" repeatCount="indefinite" path="M 420 306 V 228"/>
+    </circle>
+
+    <!-- IPC Bridge Label -->
+    <rect x="240" y="250" width="300" height="32" rx="16" fill="#0F172A" stroke="#3B82F6" stroke-width="1.2"/>
+    <text x="390" y="270" text-anchor="middle" fill="#93C5FD" font-family="ui-monospace, monospace" font-size="11" font-weight="700">
+      Tauri 2 Typed IPC (invoke://)
+    </text>
+
+    <!-- Right Wire (WebCrypto Fallback) -->
+    <line x1="935" y1="228" x2="935" y2="306" stroke="#64748B" stroke-width="2" stroke-dasharray="4 4"/>
+    <circle r="4" fill="#94A3B8">
+      <animateMotion dur="2.6s" repeatCount="indefinite" path="M 935 228 V 306"/>
+    </circle>
+    <rect x="815" y="250" width="240" height="32" rx="16" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+    <text x="935" y="270" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11" font-weight="600">
+      Browser Evaluation Mode
+    </text>
+  </g>
+
+  <!-- Layer 2 Left: Native Rust Tauri Core -->
+  <g transform="translate(36, 306)">
+    <rect width="700" height="218" rx="14" fill="#091322" stroke="#10B981" stroke-width="1.5"/>
+    <text x="20" y="28" fill="#34D399" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">
+      NATIVE TAURI 2.x + RUST BACKEND (src-tauri/src)
+    </text>
+
+    <!-- Linux Rendering Guard Banner -->
+    <rect x="20" y="42" width="660" height="34" rx="8" fill="#0F172A" stroke="#1E3A8A"/>
+    <circle cx="36" cy="59" r="4" fill="#38BDF8">
+      <animate attributeName="opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="48" y="63" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="11">
+      Linux Auto-Render Guard: checks DMI (VMware/QEMU/VBox) &amp; /dev/dri/renderD* before WebKitGTK launch
+    </text>
+
+    <!-- Services Grid -->
+    <rect x="20" y="88" width="210" height="114" rx="10" fill="#070C17" stroke="#1E293B"/>
+    <text x="34" y="110" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">TAURI COMMANDS</text>
+    <text x="34" y="130" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• encrypt_file / decrypt_file</text>
+    <text x="34" y="149" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• start_*_batch / cancel_*</text>
+    <text x="34" y="168" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• detect_stale_temp_files</text>
+    <text x="34" y="187" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• health_check / get_app_info</text>
+
+    <rect x="245" y="88" width="210" height="114" rx="10" fill="#070C17" stroke="#1E293B"/>
+    <text x="259" y="110" fill="#FBBF24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">SERVICES &amp; QUEUE</text>
+    <text x="259" y="130" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• OperationManager (1–8 threads)</text>
+    <text x="259" y="149" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• OutputPathService (conflicts)</text>
+    <text x="259" y="168" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• RecoveryService (.aegis_tmp_*)</text>
+    <text x="259" y="187" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">• FileService (rfd native picker)</text>
+
+    <rect x="470" y="88" width="210" height="114" rx="10" fill="#071B17" stroke="#10B981" stroke-opacity="0.6"/>
+    <text x="484" y="110" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">CRYPTO CORE</text>
+    <text x="484" y="130" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• XChaCha20-Poly1305 AEAD</text>
+    <text x="484" y="149" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• Argon2id (RFC 9106)</text>
+    <text x="484" y="168" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• ZeroizeOnDrop key scrub</text>
+    <text x="484" y="187" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• AEGIS v1 container format</text>
+  </g>
+
+  <!-- Layer 2 Right: Browser WebCrypto Fallback -->
+  <g transform="translate(760, 306)">
+    <rect width="404" height="218" rx="14" fill="#0D121F" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="28" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">
+      BROWSER WEBCRYPTO FALLBACK (UI Preview / Dev)
+    </text>
+    <rect x="20" y="46" width="364" height="156" rx="10" fill="#070C17" stroke="#1E293B"/>
+    <text x="36" y="74" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="14" font-weight="700">
+      Client-Side Simulation Engine
+    </text>
+    <text x="36" y="100" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• Activated automatically when outside Tauri runtime</text>
+    <text x="36" y="122" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• Uses WebCrypto AES-GCM 256 + PBKDF2 simulation</text>
+    <text x="36" y="144" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• In-memory Blob download instead of disk FS</text>
+    <text x="36" y="176" fill="#FBBF24" font-family="ui-monospace, monospace" font-size="11">
+      Note: Native .enc containers require the Desktop binary
+    </text>
+  </g>
+</svg>
