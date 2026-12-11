@@ -1,5 +1,28 @@
 import { invoke } from '@tauri-apps/api/core';
 import { StaleCleanupResult, StaleTempFile } from '../../types';
+import { startupDiagnostics } from '../../utils/startupDiagnostics';
+
+interface RustStaleTempFileInfo {
+  path: string;
+  filename: string;
+  parentDir: string;
+  sizeBytes: number;
+  createdAt?: string | null;
+}
+
+interface RustStaleTempDetectionResult {
+  totalFound: number;
+  totalSizeBytes: number;
+  files: RustStaleTempFileInfo[];
+}
+
+interface RustStaleTempCleanupResult {
+  cleanedCount: number;
+  failedCount: number;
+  bytesFreed: number;
+  cleanedFiles: string[];
+  errors: string[];
+}
 
 export interface RecoveryService {
   detectStaleTempFiles(directories: string[], maxAgeSecs?: number): Promise<StaleTempFile[]>;
@@ -7,21 +30,50 @@ export interface RecoveryService {
 }
 
 export class TauriRecoveryService implements RecoveryService {
-  private invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-    return invoke<T>(cmd, args);
+  private async invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+    try {
+      return await invoke<T>(cmd, args);
+    } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure(cmd, err);
+      throw err;
+    }
   }
 
   async detectStaleTempFiles(directories: string[], maxAgeSecs?: number): Promise<StaleTempFile[]> {
-    return this.invoke<StaleTempFile[]>('detect_stale_temp_files', {
-      directories,
-      maxAgeSecs: maxAgeSecs ?? 300,
-    });
+    const result = await this.invoke<RustStaleTempDetectionResult | StaleTempFile[]>(
+      'detect_stale_temp_files',
+      {
+        directories,
+        maxAgeSecs: maxAgeSecs ?? 300,
+      }
+    );
+
+    if (Array.isArray(result)) {
+      return result;
+    }
+
+    const files = Array.isArray(result?.files) ? result.files : [];
+    return files.map((file) => ({
+      path: file.path,
+      filename: file.filename,
+      parent_directory: file.parentDir,
+      size_bytes: typeof file.sizeBytes === 'number' ? file.sizeBytes : 0,
+      created_at: file.createdAt ?? undefined,
+      modified_at: file.createdAt ?? undefined,
+      age_secs: 0,
+    }));
   }
 
   async cleanupStaleTempFiles(filePaths: string[]): Promise<StaleCleanupResult> {
-    return this.invoke<StaleCleanupResult>('cleanup_stale_temp_files', {
+    const result = await this.invoke<RustStaleTempCleanupResult>('cleanup_stale_temp_files', {
       filePaths,
     });
+
+    return {
+      cleaned_count: result?.cleanedCount ?? 0,
+      cleaned_bytes: result?.bytesFreed ?? 0,
+      failed_paths: Array.isArray(result?.errors) ? result.errors : [],
+    };
   }
 }
 

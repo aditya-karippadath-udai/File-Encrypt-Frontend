@@ -13,6 +13,7 @@ import {
   NativeDecryptionResult,
   ProgressCallback,
 } from './decryptionService';
+import { startupDiagnostics } from '../../utils/startupDiagnostics';
 
 export class TauriDecryptionService implements DecryptionService {
   private pausedOperations = new Set<string>();
@@ -22,6 +23,7 @@ export class TauriDecryptionService implements DecryptionService {
     try {
       return await invoke<EncryptedFileDetectionResult>('detect_encrypted_file', { path });
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('detect_encrypted_file', err);
       return {
         is_encrypted: false,
         error: this.formatErrorMessage(err),
@@ -41,6 +43,7 @@ export class TauriDecryptionService implements DecryptionService {
         },
       });
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('start_decryption_batch', err);
       throw new Error(this.formatErrorMessage(err));
     }
   }
@@ -52,6 +55,7 @@ export class TauriDecryptionService implements DecryptionService {
         jobId,
       });
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('cancel_decryption_job', err);
       console.warn(`Failed to cancel decryption job ${jobId}:`, err);
     }
   }
@@ -62,6 +66,7 @@ export class TauriDecryptionService implements DecryptionService {
         operationId,
       });
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('cancel_decryption_operation', err);
       console.warn(`Failed to cancel decryption operation ${operationId}:`, err);
     }
   }
@@ -72,6 +77,7 @@ export class TauriDecryptionService implements DecryptionService {
         operationId,
       });
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('get_decryption_operation_status', err);
       throw new Error(this.formatErrorMessage(err));
     }
   }
@@ -149,6 +155,7 @@ export class TauriDecryptionService implements DecryptionService {
     try {
       result = await invoke<NativeDecryptionResult>('decrypt_file', { request });
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('decrypt_file', err);
       const errorMsg = this.formatErrorMessage(err);
       throw new Error(errorMsg);
     }

@@ -9,6 +9,7 @@ import {
   SecurityServiceError,
 } from './securityService';
 import { mockSecurityService } from './mockSecurityService';
+import { startupDiagnostics } from '../../utils/startupDiagnostics';
 
 /**
  * Tauri desktop implementation of SecurityService.
@@ -19,7 +20,8 @@ export class TauriSecurityService implements SecurityService {
     try {
       return await invoke<PasswordValidationResult>('validate_password', { request });
     } catch (err: unknown) {
-      console.warn('Native validate_password invoke failed, using mock validator fallback:', err);
+      startupDiagnostics.recordCommandFailure('validate_password', err);
+      console.warn('Native validate_password invoke failed, using mock validator fallback');
       return mockSecurityService.validatePassword(request);
     }
   }
@@ -28,7 +30,8 @@ export class TauriSecurityService implements SecurityService {
     try {
       return await invoke<KeyDerivationResponse>('prepare_key_derivation', { request });
     } catch (err: unknown) {
-      console.warn('Native prepare_key_derivation invoke failed, falling back to mock:', err);
+      startupDiagnostics.recordCommandFailure('prepare_key_derivation', err);
+      console.warn('Native prepare_key_derivation invoke failed, falling back to mock');
       if (typeof err === 'object' && err !== null && 'code' in err && 'message' in err) {
         throw err as SecurityServiceError;
       }

@@ -66,7 +66,7 @@ export const Sidebar: React.FC = () => {
           {!isSidebarCollapsed && (
             <div className="flex items-center gap-2.5 overflow-hidden">
               <img
-                src="/icon.png"
+                src="./icon.png"
                 alt="Aegis Icon"
                 className="w-8 h-8 rounded-lg object-cover shadow-md shadow-blue-500/20 shrink-0 border border-slate-200/50 dark:border-slate-700/50"
               />
@@ -83,7 +83,7 @@ export const Sidebar: React.FC = () => {
 
           {isSidebarCollapsed && (
             <img
-              src="/icon.png"
+              src="./icon.png"
               alt="Aegis Icon"
               className="w-8 h-8 mx-auto rounded-lg object-cover shadow-md shadow-blue-500/20 border border-slate-200/50 dark:border-slate-700/50"
             />

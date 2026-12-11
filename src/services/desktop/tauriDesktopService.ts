@@ -3,6 +3,7 @@ import { FileItem } from '../../types';
 import { AppInfo, DesktopService, DesktopServiceError, FileDialogOptions, HealthStatus } from './desktopService';
 import { mockDesktopService } from './mockDesktopService';
 import { FileMetadata } from '../files/fileService';
+import { startupDiagnostics } from '../../utils/startupDiagnostics';
 
 /**
  * Tauri desktop implementation of DesktopService.
@@ -17,6 +18,7 @@ export class TauriDesktopService implements DesktopService {
       const response = await invoke<AppInfo>('get_app_info');
       return response;
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('get_app_info', err);
       throw this.normalizeError(err, 'Failed to fetch application info from Tauri engine.');
     }
   }
@@ -29,6 +31,7 @@ export class TauriDesktopService implements DesktopService {
       const response = await invoke<HealthStatus>('health_check');
       return response;
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('health_check', err);
       throw this.normalizeError(err, 'Health check failed on Tauri engine.');
     }
   }
@@ -54,6 +57,7 @@ export class TauriDesktopService implements DesktopService {
         validationStatus: 'ready',
       }));
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('select_files', err);
       console.warn('Native select_files invoke failed, falling back to mock file picker', err);
       return mockDesktopService.selectFiles(options);
     }
@@ -66,6 +70,7 @@ export class TauriDesktopService implements DesktopService {
     try {
       return await invoke<string | null>('select_output_directory');
     } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure('select_output_directory', err);
       console.warn('Native select_output_directory invoke failed, falling back to mock folder picker', err);
       return mockDesktopService.selectDirectory();
     }

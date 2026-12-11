@@ -33,7 +33,7 @@ export const Header: React.FC = () => {
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           <img
-            src="/icon.png"
+            src="./icon.png"
             alt="Aegis Icon"
             className="w-7 h-7 rounded-lg object-cover shadow-xs border border-slate-200/50 dark:border-slate-700/50"
           />

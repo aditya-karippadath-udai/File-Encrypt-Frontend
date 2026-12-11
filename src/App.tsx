@@ -6,6 +6,7 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AppLayout } from './components/layout/AppLayout';
+import { StartupGate } from './components/layout/StartupGate';
 import { useUIStore } from './stores/useUIStore';
 import { useQueueStore } from './stores/useQueueStore';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -62,21 +63,23 @@ export default function App() {
   };
 
   return (
-    <AppLayout>
-      <ErrorBoundary onReset={() => setActiveTab('dashboard')}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="h-full"
-          >
-            {renderActivePage()}
-          </motion.div>
-        </AnimatePresence>
-      </ErrorBoundary>
-    </AppLayout>
+    <StartupGate>
+      <AppLayout>
+        <ErrorBoundary onReset={() => setActiveTab('dashboard')}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
+              className="h-full"
+            >
+              {renderActivePage()}
+            </motion.div>
+          </AnimatePresence>
+        </ErrorBoundary>
+      </AppLayout>
+    </StartupGate>
   );
 }

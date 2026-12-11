@@ -1,11 +1,13 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw, Home, ShieldAlert, Copy, Check } from 'lucide-react';
+import React, { ErrorInfo, ReactNode } from 'react';
+import { RefreshCw, Home, ShieldAlert, Copy, Check, RotateCcw } from 'lucide-react';
 import { Button } from './Button';
+import { sanitizeDiagnosticText, startupDiagnostics } from '../../utils/startupDiagnostics';
 
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
   onReset?: () => void;
+  fullScreen?: boolean;
 }
 
 interface State {
@@ -36,6 +38,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    startupDiagnostics.recordRuntimeError('React ErrorBoundary', error);
     // Log sanitized error to standard error without leaking credentials
     console.error('ErrorBoundary caught an unhandled component error:', {
       name: error.name,
@@ -46,12 +49,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   private sanitizeErrorMessage(msg: string): string {
     if (!msg) return 'An unexpected rendering error occurred.';
-    // Redact any patterns resembling passwords, hex keys, or base64 tokens
-    return msg
-      .replace(/password[:=]\s*\S+/gi, 'password=[REDACTED]')
-      .replace(/key[:=]\s*[a-f0-9]{32,}/gi, 'key=[REDACTED]')
-      .replace(/[a-f0-9]{64}/gi, '[REDACTED_HASH]')
-      .replace(/bearer\s+\S+/gi, 'Bearer [REDACTED]');
+    return sanitizeDiagnosticText(msg);
   }
 
   private handleReset = () => {
@@ -59,6 +57,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (this.props.onReset) {
       this.props.onReset();
     }
+  };
+
+  private handleReloadApp = () => {
+    window.location.reload();
   };
 
   private handleReturnToDashboard = () => {
@@ -72,17 +74,36 @@ export class ErrorBoundary extends React.Component<Props, State> {
   };
 
   private handleCopyDiagnostics = () => {
+    const snap = startupDiagnostics.getSnapshot();
+    const recentEvents = snap.events
+      .slice(-6)
+      .map((e) => `[${e.level}][${e.category}] ${e.message}`)
+      .join('\n');
+
     const diagnostic = [
       `Timestamp: ${new Date().toISOString()}`,
+      `Document ReadyState: ${snap.documentReadyState}`,
+      `React Mounted: ${snap.reactMounted}`,
+      `App Initialized: ${snap.appInitialized}`,
       `Error Type: ${this.state.error?.name || 'Error'}`,
       `Message: ${this.sanitizeErrorMessage(this.state.error?.message || '')}`,
       `Component Stack: ${this.state.errorInfo?.componentStack?.slice(0, 300) || 'None'}`,
-    ].join('\n');
+      recentEvents ? `Recent Startup Events:\n${recentEvents}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
 
-    navigator.clipboard.writeText(diagnostic).then(() => {
-      this.setState({ copied: true });
-      setTimeout(() => this.setState({ copied: false }), 2500);
-    });
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard
+        .writeText(diagnostic)
+        .then(() => {
+          this.setState({ copied: true });
+          setTimeout(() => this.setState({ copied: false }), 2500);
+        })
+        .catch(() => {
+          // Clipboard access denied or unavailable in this context
+        });
+    }
   };
 
   public render() {
@@ -94,12 +115,16 @@ export class ErrorBoundary extends React.Component<Props, State> {
       const safeMessage = this.sanitizeErrorMessage(
         this.state.error?.message || 'An unexpected error occurred in the user interface.'
       );
+      const snap = startupDiagnostics.getSnapshot();
+      const recentErrors = snap.events.filter((e) => e.level === 'error').slice(-3);
 
       return (
         <div
           role="alert"
           aria-live="assertive"
-          className="min-h-[500px] flex items-center justify-center p-6 bg-[#05070A] text-[#F8FAFC]"
+          className={`${
+            this.props.fullScreen ? 'min-h-screen w-screen' : 'min-h-[500px]'
+          } flex items-center justify-center p-6 bg-[#05070A] text-[#F8FAFC]`}
         >
           <div className="max-w-lg w-full bg-[#0D1117] border border-[#1E293B] rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="flex items-start gap-4">
@@ -141,6 +166,15 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <div className="text-rose-400/90 break-words leading-tight select-all">
                 {safeMessage}
               </div>
+              {recentErrors.length > 0 && (
+                <div className="pt-2 border-t border-[#1E293B] space-y-1 text-[10px] text-amber-300/80">
+                  {recentErrors.map((evt) => (
+                    <div key={evt.id} className="break-words">
+                      [{evt.category}] {evt.message}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Actions */}
@@ -153,14 +187,25 @@ export class ErrorBoundary extends React.Component<Props, State> {
               >
                 Reload View
               </Button>
-              <Button
-                variant="secondary"
-                className="w-full sm:w-auto flex-1"
-                icon={<Home className="w-4 h-4" />}
-                onClick={this.handleReturnToDashboard}
-              >
-                Dashboard
-              </Button>
+              {this.props.fullScreen ? (
+                <Button
+                  variant="secondary"
+                  className="w-full sm:w-auto flex-1"
+                  icon={<RotateCcw className="w-4 h-4" />}
+                  onClick={this.handleReloadApp}
+                >
+                  Restart Interface
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  className="w-full sm:w-auto flex-1"
+                  icon={<Home className="w-4 h-4" />}
+                  onClick={this.handleReturnToDashboard}
+                >
+                  Dashboard
+                </Button>
+              )}
             </div>
           </div>
         </div>

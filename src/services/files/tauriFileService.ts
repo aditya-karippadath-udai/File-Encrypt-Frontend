@@ -1,5 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
-import { BatchConflictPlan, FileItem, OutputConflictStrategy } from '../../types';
+import {
+  BatchConflictPlan,
+  ConflictAction,
+  ConflictType,
+  FileItem,
+  OutputConflictStrategy,
+  PlannedOutputItem,
+} from '../../types';
 import {
   BatchSummary,
   FileDialogOptions,
@@ -9,10 +16,39 @@ import {
   OutputConflictResult,
   TempFileResult,
 } from './fileService';
+import { startupDiagnostics } from '../../utils/startupDiagnostics';
+
+interface RustPlannedOutputItem {
+  inputPath: string;
+  inputFilename: string;
+  plannedOutputPath: string;
+  plannedOutputFilename: string;
+  originalOutputPath: string;
+  conflictType: 'none' | 'existing_file' | 'internal_collision' | 'same_as_input' | 'invalid_directory';
+  isConflict: boolean;
+  isSkipped: boolean;
+  autoRenamed: boolean;
+  message?: string | null;
+}
+
+interface RustBatchConflictPlan {
+  totalFiles: number;
+  conflictCount: number;
+  existingFileConflicts: number;
+  internalCollisions: number;
+  hasConflicts: boolean;
+  strategy: OutputConflictStrategy;
+  items: RustPlannedOutputItem[];
+}
 
 export class TauriFileService implements FileService {
-  private invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-    return invoke<T>(cmd, args);
+  private async invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+    try {
+      return await invoke<T>(cmd, args);
+    } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure(cmd, err);
+      throw err;
+    }
   }
 
   async selectFiles(options?: FileDialogOptions): Promise<FileItem[]> {
@@ -96,13 +132,77 @@ export class TauriFileService implements FileService {
     customSuffix?: string,
     globalStrategy: OutputConflictStrategy = 'ask'
   ): Promise<BatchConflictPlan> {
-    return this.invoke<BatchConflictPlan>('plan_batch_outputs', {
+    const raw = await this.invoke<RustBatchConflictPlan | BatchConflictPlan>('plan_batch_outputs', {
       inputPaths,
       outputDir: outputDir || null,
       mode,
       customSuffix: customSuffix || null,
       globalStrategy,
     });
+
+    if ('has_conflicts' in raw && Array.isArray(raw.items)) {
+      return raw;
+    }
+
+    const rustPlan = raw as RustBatchConflictPlan;
+    const mapConflictType = (ct: RustPlannedOutputItem['conflictType']): ConflictType => {
+      switch (ct) {
+        case 'existing_file':
+          return 'file_exists';
+        case 'internal_collision':
+          return 'internal_collision';
+        case 'same_as_input':
+          return 'same_as_input';
+        case 'invalid_directory':
+          return 'invalid_path';
+        default:
+          return 'none';
+      }
+    };
+
+    const items: PlannedOutputItem[] = (rustPlan.items || []).map((item, idx) => {
+      const conflictType = mapConflictType(item.conflictType);
+      const chosenAction: ConflictAction = item.isSkipped
+        ? 'skip'
+        : item.autoRenamed
+        ? 'rename'
+        : rustPlan.strategy === 'overwrite' && conflictType !== 'same_as_input'
+        ? 'overwrite'
+        : 'rename';
+
+      const originalName =
+        item.originalOutputPath.split(/[/\\]/).pop() || item.plannedOutputFilename;
+
+      return {
+        job_id: `plan-${idx}`,
+        input_path: item.inputPath,
+        input_filename: item.inputFilename,
+        proposed_output_path: item.originalOutputPath,
+        proposed_output_name: originalName,
+        conflict_type: conflictType,
+        can_overwrite: conflictType !== 'same_as_input' && conflictType !== 'invalid_path',
+        chosen_action: chosenAction,
+        resolved_output_path: item.plannedOutputPath,
+        resolved_output_name: item.plannedOutputFilename,
+        conflict_message: item.message ?? undefined,
+      };
+    });
+
+    const conflictingFiles = items.filter((i) => i.conflict_type !== 'none').length;
+    const sameAsInput = items.filter((i) => i.conflict_type === 'same_as_input').length;
+
+    return {
+      global_strategy: rustPlan.strategy || globalStrategy,
+      items,
+      has_conflicts: Boolean(rustPlan.hasConflicts),
+      has_fatal_errors: items.some((i) => i.conflict_type === 'invalid_path'),
+      summary: {
+        total_files: rustPlan.totalFiles ?? items.length,
+        conflicting_files: conflictingFiles,
+        safe_files: Math.max(0, items.length - conflictingFiles),
+        same_as_input_files: sameAsInput,
+      },
+    };
   }
 
   async prepareTempOutput(targetPath: string): Promise<TempFileResult> {

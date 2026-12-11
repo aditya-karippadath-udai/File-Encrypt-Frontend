@@ -14,12 +14,14 @@ export interface AppLayoutProps {
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { setActiveTab } = useUIStore();
-  const { checkHealth } = useEngineStore();
+  const { checkHealth, lastChecked } = useEngineStore();
 
-  // Run backend IPC handshake & health check on startup
+  // Run backend IPC handshake & health check if not already completed by StartupGate
   useEffect(() => {
-    checkHealth();
-  }, [checkHealth]);
+    if (lastChecked === null) {
+      checkHealth();
+    }
+  }, [checkHealth, lastChecked]);
 
   // Keyboard shortcut listener for desktop productivity
   useEffect(() => {

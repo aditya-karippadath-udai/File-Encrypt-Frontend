@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { OperationSummary } from '../../types';
+import { startupDiagnostics } from '../../utils/startupDiagnostics';
 
 export interface SessionOperationService {
   getSessionOperations(): Promise<OperationSummary[]>;
@@ -9,8 +10,13 @@ export interface SessionOperationService {
 }
 
 export class TauriSessionOperationService implements SessionOperationService {
-  private invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-    return invoke<T>(cmd, args);
+  private async invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+    try {
+      return await invoke<T>(cmd, args);
+    } catch (err: unknown) {
+      startupDiagnostics.recordCommandFailure(cmd, err);
+      throw err;
+    }
   }
 
   async getSessionOperations(): Promise<OperationSummary[]> {

@@ -20,18 +20,20 @@ export const RecoveryBanner: React.FC = () => {
     }
   }, [hasScanned, scanForStaleFiles]);
 
-  if (bannerDismissed || staleFiles.length === 0) {
+  const safeFiles = Array.isArray(staleFiles) ? staleFiles : [];
+
+  if (bannerDismissed || safeFiles.length === 0) {
     return null;
   }
 
-  const totalBytes = staleFiles.reduce((acc, f) => acc + f.size_bytes, 0);
+  const totalBytes = safeFiles.reduce((acc, f) => acc + (typeof f?.size_bytes === 'number' ? f.size_bytes : 0), 0);
 
   return (
     <div className="bg-amber-500/10 dark:bg-amber-950/30 border-b border-amber-500/30 text-amber-900 dark:text-amber-200 px-4 py-2.5 text-xs flex items-center justify-between gap-4 transition-all">
       <div className="flex items-center gap-2.5 min-w-0">
         <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
         <span className="truncate">
-          <strong>Recovery Notice:</strong> Found {staleFiles.length} orphaned temporary file{staleFiles.length === 1 ? '' : 's'} ({formatBytes(totalBytes)}) from an interrupted previous session.
+          <strong>Recovery Notice:</strong> Found {safeFiles.length} orphaned temporary file{safeFiles.length === 1 ? '' : 's'} ({formatBytes(totalBytes)}) from an interrupted previous session.
         </span>
       </div>
 

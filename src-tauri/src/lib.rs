@@ -33,6 +33,28 @@ pub fn run() {
     let operation_manager = OperationManager::new();
 
     tauri::Builder::default()
+        .setup(|app| {
+            #[cfg(target_os = "linux")]
+            {
+                info!(
+                    "Linux graphics env: dmabuf={:?}, compositing={:?}, software_gl={:?}",
+                    std::env::var("WEBKIT_DISABLE_DMABUF_RENDERER").ok(),
+                    std::env::var("WEBKIT_DISABLE_COMPOSITING_MODE").ok(),
+                    std::env::var("LIBGL_ALWAYS_SOFTWARE").ok()
+                );
+            }
+
+            #[cfg(debug_assertions)]
+            {
+                if let Some(window) = app.get_webview_window("main") {
+                    info!("Debug build detected: opening WebKit Web Inspector for diagnostics.");
+                    window.open_devtools();
+                }
+            }
+
+            let _ = app;
+            Ok(())
+        })
         .manage(app_state)
         .manage(system_service)
         .manage(file_service)
